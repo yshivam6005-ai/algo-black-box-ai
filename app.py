@@ -1,5 +1,5 @@
 from __future__ import annotations
-
+import time
 import html
 import json
 import os
@@ -867,12 +867,16 @@ def render_header(kicker: str, title: str, subtitle: str) -> None:
 # 1. OVERVIEW DASHBOARD
 # ---------------------------------------------------------------------------
 if nav_page == "1. Overview Dashboard":
+    if live_stream:
+        time.sleep(stream_sec)
+        st.rerun()
     render_header(
         "ALGO BLACK BOX AI · EXECUTION SURVEILLANCE",
         "Overview Dashboard",
         "Real-time Delta Exchange telemetry, input-driven anomaly counts, and Value for Delta impact.",
     )
-
+    
+    
     if has_live_creds and st.session_state.live_account_cache is None:
         st.session_state.live_account_cache = fetch_live_account(delta_client, ref_product_id)
 
@@ -907,6 +911,34 @@ if nav_page == "1. Overview Dashboard":
         st.warning(f"Account notice: {acc['error']}")
 
     st.write("")
+    stream_col1, stream_col2, stream_col3 = st.columns([2, 1, 1])
+    with stream_col1:
+        st.markdown('<div class="kpi-title" style="margin-top:8px;">LIVE MARKET BOARD (DELTA TICKER)</div>', unsafe_allow_html=True)
+    with stream_col2:
+        live_stream = st.toggle("Live Stream", value=False, key="overview_live_stream")
+    with stream_col3:
+        stream_sec = st.selectbox("Interval (s)", [3, 5, 10], index=1, key="overview_stream_sec", label_visibility="collapsed")
+
+    m_cols = st.columns(4)
+    for col, sym in zip(m_cols, ["BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD"]):
+        t = fetch_live_ticker(delta_client, sym)
+        mark_val = t["mark_price"]
+        spot_val = t["spot_price"]
+        with col:
+            if mark_val is not None:
+                st.metric(
+                    label=f"{sym} Mark",
+                    value=f"{mark_val:,.2f}",
+                    delta=f"Spot {spot_val:,.2f}" if spot_val is not None else ("Live" if not t["error"] else "Fallback"),
+                    delta_color="off",
+                )
+            else:
+                st.metric(
+                    label=f"{sym} Mark",
+                    value="Unavailable",
+                    delta=t["error"][:28] if t["error"] else "No ticker",
+                    delta_color="off",
+                )
 
     total_signals = len(signals_df)
     total_orders = len(orders_df)
