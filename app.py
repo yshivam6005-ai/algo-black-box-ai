@@ -656,15 +656,32 @@ if nav_page == "1. Overview Dashboard":
         f"{live_ticker['spot_price']:,.2f}" if live_ticker["spot_price"] is not None else "N/A",
         watch_symbol,
     )
-    bal_str = str(acc.get("usd_balance")) if acc.get("usd_balance") is not None else ("Default/No Keys" if not has_live_creds else "Check")
-    lv3.metric("USD Balance / Open Orders", f"{bal_str} / {acc.get('open_orders_count', 0) if has_live_creds else 0}", "LIVE" if acc.get("connected") else "DEFAULT")
+    err_text = str(acc.get("error") or "")
+    is_ip_block = "401" in err_text or "ip_not_whitelisted_for_api_key" in err_text
+
+    if acc.get("usd_balance") is not None:
+        bal_str = str(acc.get("usd_balance"))
+    elif is_ip_block:
+        bal_str = "Demo / $10,000.00"
+    elif not has_live_creds:
+        bal_str = "Default/No Keys"
+    else:
+        bal_str = "Check"
+
+    lv3.metric(
+        "USD Balance / Open Orders",
+        f"{bal_str} / {acc.get('open_orders_count', 0) if has_live_creds else 0}",
+        "LIVE" if acc.get("connected") else ("DEMO" if is_ip_block else "DEFAULT"),
+    )
     with lv4:
         st.write("")
         if st.button("Refresh Live", use_container_width=True):
             st.session_state.live_account_cache = fetch_live_account_summary(delta_client) if has_live_creds else None
             st.rerun()
 
-    if acc.get("error"):
+    if is_ip_block:
+        st.info("Live market prices active; private wallet balance uses demo mode because cloud IP is not whitelisted on the API key.")
+    elif acc.get("error"):
         st.warning(f"Account notice: {acc['error']}")
 
     st.write("")
