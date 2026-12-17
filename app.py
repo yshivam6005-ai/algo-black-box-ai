@@ -867,9 +867,7 @@ def render_header(kicker: str, title: str, subtitle: str) -> None:
 # 1. OVERVIEW DASHBOARD
 # ---------------------------------------------------------------------------
 if nav_page == "1. Overview Dashboard":
-    if live_stream:
-        time.sleep(stream_sec)
-        st.rerun()
+    
     render_header(
         "ALGO BLACK BOX AI · EXECUTION SURVEILLANCE",
         "Overview Dashboard",
