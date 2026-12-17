@@ -2,3 +2,7 @@
 __pycache__/
 *.py[cod]
 .streamlit/
+*.db
+__pycache__/
+.env
+.venv/
